@@ -4,7 +4,7 @@
 A public jail roster monitor for Thurston County, WA. Scrapes the Sheriff's Office roster search page every 30 minutes, tracks bookings and releases, and displays them on a public website.
 
 ## URLs
-- **Live site:** https://recordwatch.github.io/thurston-jail-roster/
+- **Live site:** https://thurston.wajaildata.org (custom domain added 2026-11-28; the old github.io URL redirects here)
 - **GitHub repo:** https://github.com/recordwatch/thurston-jail-roster (all repos live under the `recordwatch` org — no more `theonlytacocat`)
 - **Source data:** Thurston County Sheriff — https://tcos.thurstoncountywa.gov/Sheriff/Roster (embedded by https://www.thurstoncountywa.gov/departments/sheriff/corrections-bureau/corrections-facility-roster-search). Moved 2026-11-07 from the old `www.co.thurston.wa.us/...roster-search.asp?mod=fourth` page, which went unreachable ~2026-10-30 (no scrapes succeeded Nov 3–7). Inmate numbers are the same `Z0012345` format, so history carried over
 
