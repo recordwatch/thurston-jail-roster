@@ -60,7 +60,9 @@ export default function Stats() {
         </div>
         <div className="stat-card">
           <div className="stat-card-num">{stats.totalReleases}</div>
-          <div className="stat-card-label">Total Releases Tracked</div>
+          <div className="stat-card-label">
+            Total Releases Tracked{stats.notSeenInCustody > 0 && ` (${stats.notSeenInCustody} not seen in custody)`}
+          </div>
         </div>
         <div className="stat-card">
           <div className="stat-card-num">{stats.currentPopulation}</div>

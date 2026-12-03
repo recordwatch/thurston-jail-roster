@@ -82,6 +82,8 @@ function groupByName(entries) {
 }
 
 export function computeStats(entries) {
+  // Released-list entries are releases the monitor never saw in custody: no booking date or charges
+  const notSeenInCustody = entries.filter(e => e.source === 'released-list').length
   const released = entries.filter(e => e.status === 'released')
   const inCustody = entries.filter(e => e.status === 'in_custody')
 
@@ -149,7 +151,8 @@ export function computeStats(entries) {
   }
 
   return {
-    totalBookings: entries.length,
+    totalBookings: entries.length - notSeenInCustody,
+    notSeenInCustody,
     totalReleases: released.length,
     currentPopulation: inCustody.length,
     avgDailyPopulation,

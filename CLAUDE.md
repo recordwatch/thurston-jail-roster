@@ -65,11 +65,11 @@ A public jail roster monitor for Thurston County, WA. Scrapes the Sheriff's Offi
 - There is intentionally no bookings-by-date chart (removed — see known issue below); only day-of-week
 
 ## Known issues / TODO
-- **Fix booking dates.** `bookingDate` is the earliest charge `arrestDate`, not a real booking timestamp. Consequences: day-of-week stats reflect arrest dates; ~11 entries have `bookingDate: null` and fall back to `firstSeen` (when the scraper first saw them); the Stats header "since <date>" shows old arrest dates (e.g. 1/21/2024) rather than when tracking began; time served is measured from this date. Decide on a better source (e.g. `firstSeen` for people booked since tracking began, arrest date only as a fallback) and apply it consistently in `scrape.js` and `stats.js`.
+- **Fix booking dates.** `bookingDate` is the earliest charge `arrestDate`, not a real booking timestamp. Consequences: day-of-week stats reflect arrest dates; ~107 entries (as of 2026-12) have `bookingDate: null` — mostly `source: 'released-list'` entries never seen in custody, which have no booking date or charges; the rest fall back to `firstSeen`. `/stats` excludes released-list entries from Total Bookings and shows them as a note on Total Releases; the Stats header "since <date>" shows old arrest dates (e.g. 1/21/2024) rather than when tracking began; time served is measured from this date. Decide on a better source (e.g. `firstSeen` for people booked since tracking began, arrest date only as a fallback) and apply it consistently in `scrape.js` and `stats.js`.
 - A 298-bookings-on-one-day spike was reported on `/stats` once and never reproduced (real max was ~18/day) — probably a stale build. Re-check if it reappears.
 
 ## Local dev gotcha
 `frontend/public/data/` is gitignored and only refreshed by CI (`cp data/*.json frontend/public/data/`). Before previewing locally, run that copy or the dev server shows stale data.
 
 ## Remaining setup
-- Add the Thurston link to `mason-jail-roster/server.js`'s `.nav-section` (wajaildata.org hub) if not already done
+- Confirm the Thurston link is on the wajaildata.org hub (`mason-jail-roster/server.js` `.nav-section`); the site itself is live at thurston.wajaildata.org
