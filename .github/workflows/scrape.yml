@@ -6,6 +6,11 @@ name: Scrape & Deploy
 # (workflow_dispatch) every 30 minutes instead, like the King County repo.
 on:
   workflow_dispatch:
+    inputs:
+      allow_large_drop:
+        description: 'Accept more than 10% of the roster disappearing this run (only if it is real)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -42,6 +47,8 @@ jobs:
         id: scrape
         continue-on-error: true
         run: node scrape.js
+        env:
+          ALLOW_LARGE_DROP: ${{ inputs.allow_large_drop && '1' || '' }}
 
       - name: Record scraper health
         id: health

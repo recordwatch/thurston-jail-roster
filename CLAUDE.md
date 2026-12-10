@@ -1,5 +1,40 @@
 # Thurston County Jail Roster — Project Context
 
+## Standing rules (every session, before any work)
+1. Always paste the full, real diff (`git diff` output). Never a summary.
+2. Never commit until the user replies "commit".
+3. A release labeled `county` must have a release date that actually parses
+   as a real calendar day. Otherwise it's `detected` (our scrape time).
+4. Test edge cases and list the actual cases run: blank, unparseable, small
+   populations, reappearance (a released person listed again), empty or error
+   pages.
+5. Flag anything uncertain and ask, instead of deciding silently.
+6. `git pull` before auditing, so the checkout matches deployed `main`.
+7. After pushing a data backfill, wait for the next scrape run and confirm
+   the backfilled counts survived before calling it done.
+
+## Pending verification
+Built and merged but not yet seen in production. Remove an item once it's
+confirmed, noting the date and evidence.
+1. **Release labels** (added 2026-12-10): after the first run on the new code,
+   every released record in both files should have `releaseSource`. In a dry
+   run on 12-10 data: change_log 963 `detected` (all with a time) + 173
+   `county` (all date-only); roster.json 865 + 169. Confirm those counts (plus
+   that run's new releases) in the committed data.
+2. **Safety guards** (added 2026-12-10): none has tripped in production yet.
+   The first time one does (a "missing — skipping", "Got 0 inmates", "headers
+   changed" or "Could not parse" line), check the run wrote nothing and went
+   red only after 24 hours without a success.
+
+## Audit status
+Audited 2026-12-09/10 (source map, guards, data quality). The live in-custody
+table (261) and Recently Released table matched the parser column for column;
+stored data had no release followed by a return within an hour and log/roster
+agreed. Fixed: mass-release check, empty page fails, corrupt files stop the
+run, charges retry (batch 1); header checks and `releaseSource` labels (batch
+2). Still open, user's decision: `bookingDate` is the earliest arrest date
+(see Known issues).
+
 ## What it is
 A public jail roster monitor for Thurston County, WA. Scrapes the Sheriff's Office roster search page every 30 minutes, tracks bookings and releases, and displays them on a public website.
 
@@ -26,6 +61,14 @@ A public jail roster monitor for Thurston County, WA. Scrapes the Sheriff's Offi
   - a release for someone the monitor never saw in custody (stay shorter than the 30-min interval, or booked during an outage) becomes a `source: 'released-list'` entry: `idnum: null`, `firstSeen`/`bookingDate: null`, `charges: []`, `dockets: [...]`, keyed `REL-<date>-<name>` in roster.json. The frontend labels these "Not seen in custody by this monitor"
   - skipped if that name is still in custody (released on one docket, held on another); a diff release more than 7 days after the county date counts as a different stay
 - Detail fetching is incremental to be polite to a small county server: new bookings get detail fetched in a capped batch (30), and a rolling backfill (40/run) fills in detail for anyone still missing it — mirrors Pierce's approach rather than Kitsap's full-refresh-every-run approach, since Thurston's roster (~280 people) is much larger than Kitsap's
+- **Safety guards (added 2026-12-10, audit):**
+  - **Mass-release check:** a run stops with nothing written when more than 10% **and** more than 5 of last run's in-custody people are missing from the page, counted by `idnum`, so new bookings can't hide a loss. Backtest: 250 run pairs from 2026-11-07 to 12-09, the most who left between two runs was 12 of 268 (4.5%), 0 trips. For a real large drop, run the workflow by hand with `allow_large_drop` (sets `ALLOW_LARGE_DROP=1`).
+  - **Empty page:** 0 people on the roster always fails the run (it used to exit 0, so a layout change would have saved nothing and stayed green).
+  - **Corrupt data file:** if `change_log.json` or `roster.json` won't parse, the run stops instead of starting from empty and overwriting history. A missing file still starts fresh.
+  - **Charges retry:** `hasDetail` is set only when the detail page had at least one charge. An empty or failed page is retried next run. Before this, 23 bookings (stays of 0.5–42 days, 2 in 2026-11) were marked done with no charges and never retried; they can't be recovered, since detail pages disappear after release.
+- **Header checks:** both tables' `<thead>` headers are compared (spacing and case ignored) with `CURRENT_HEADERS` / `RELEASED_HEADERS` in `scrapers/thurston.js` before any cell is read by position. A changed in-custody table stops the run with nothing written; a changed Recently Released table logs a warning and skips the county's dates for that run, so releases keep their detected time.
+- **`releaseSource`:** `detected` = the run that noticed the person gone (`MM/DD/YYYY, HH:MM:SS`); `county` = a date from the Recently Released table (date-only), whether it replaced a late detected time or created a `released-list` entry. A county date must be a real calendar day (`isRealDate()`), or that row is skipped with a warning. Releases from before the label (2026-12-10) are labeled by shape on the next run (`labelReleaseSources()`): only the county list ever wrote date-only values. It only fills a missing label.
+- **Tests:** `npm test` (`test/thurston.test.js`, 19 cases) runs `scrape.js` against saved pages in a temp folder via `DATA_DIR`, `ROSTER_HTML_FILE` and `DETAIL_HTML_DIR` (those three are test-only; the workflow never sets them). Of the first 11 (batch 1), 6 fail on the pre-audit code; of the 8 header/label tests (batch 2), 7 fail on batch-1 code (the 8th checks that spacing and case differences still pass).
 
 ## Key files
 - `scrape.js` — main scraper script, writes all `data/*.json` files
@@ -40,7 +83,7 @@ A public jail roster monitor for Thurston County, WA. Scrapes the Sheriff's Offi
 
 ## Data format
 - `change_log.json` is an array of booking entries, newest first
-- Each entry: `idnum`, `bookingNumber` (alias of idnum), `name`, `status` (in_custody/released), `firstSeen`, `releasedAt`, `bookingDate`, `charges[]`, `hasDetail`
+- Each entry: `idnum`, `bookingNumber` (alias of idnum), `name`, `status` (in_custody/released), `firstSeen`, `releasedAt`, `releaseSource` (released only: `county`/`detected`, see above), `bookingDate`, `charges[]`, `hasDetail`
 - Each charge: `{ court, causeNumber, charge, bail, arrestDate }`
 - `name` format: `LAST, FIRST MIDDLE`
 - `firstSeen` format: "MM/DD/YYYY, HH:MM:SS" (PST)
