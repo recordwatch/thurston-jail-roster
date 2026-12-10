@@ -6,7 +6,8 @@ import { scrapeRoster, scrapeDetailBatch } from './scrapers/thurston.js';
 import { nowPST } from './utils.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = path.join(__dirname, 'data');
+// DATA_DIR lets tests run the real scraper against a throwaway folder.
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 
@@ -21,12 +22,28 @@ const STATUS_FILE = path.join(DATA_DIR, 'status.json');
 const DETAIL_BATCH_LIMIT = 30;
 const BACKFILL_BATCH = 40;
 
+// A missing file is a fresh start; a file that's there but won't parse stops
+// the run. Falling back to {} / [] there would overwrite all history on the
+// next write (before 2026-12-10 it did exactly that, silently).
 function readJSON(file, fallback) {
+  if (!fs.existsSync(file)) return fallback;
   try {
-    if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf-8'));
-  } catch {}
-  return fallback;
+    return JSON.parse(fs.readFileSync(file, 'utf-8'));
+  } catch (err) {
+    console.error(`Could not parse ${path.basename(file)} (${err.message}) — stopping so history isn't overwritten.`);
+    process.exit(1);
+  }
 }
+
+// If more than this fraction of the people in custody last run (and more than
+// MAX_DROP_PEOPLE people) are missing from the page by inmate number, assume
+// the page is broken or partial rather than a mass release, and stop before
+// marking anyone released. Backtest 2026-11-07..12-09, 250 run pairs: at most
+// 12 of 268 people (4.5%) left between two runs, including multi-hour gaps,
+// so 10% never trips on a normal day. ALLOW_LARGE_DROP=1 lets one run through
+// when a big drop is real (workflow_dispatch input allow_large_drop).
+const MAX_DROP_RATIO = 0.10;
+const MAX_DROP_PEOPLE = 5;
 
 function writeJSON(file, data) {
   fs.writeFileSync(file, JSON.stringify(data));
@@ -77,10 +94,24 @@ async function run() {
     process.exit(1);
   }
 
+  // Zero rows means the page didn't load or its layout changed. It used to
+  // exit 0, which counted as a successful scrape, so a layout change would
+  // have gone unnoticed forever. Now it fails, and the 24-hour health rule
+  // decides when to alert.
   if (inmates.length === 0) {
-    console.log('Got 0 inmates — skipping to avoid wiping data.');
-    process.exit(0);
+    console.error('Got 0 inmates — the page is empty or its layout changed. Nothing written.');
+    process.exit(1);
   }
+
+  const wasInCustody = Object.values(roster).filter(e => e.status === 'in_custody' && e.idnum);
+  const onPage = new Set(inmates.map(i => i.idnum));
+  const missing = wasInCustody.filter(e => !onPage.has(e.idnum)).length;
+  const bigDrop = missing > MAX_DROP_PEOPLE && missing > wasInCustody.length * MAX_DROP_RATIO;
+  if (bigDrop && process.env.ALLOW_LARGE_DROP !== '1') {
+    console.error(`Got ${inmates.length} inmates; ${missing} of the ${wasInCustody.length} in custody last run are missing — skipping to avoid false releases. Nothing written. If this is real, run the workflow by hand with allow_large_drop.`);
+    process.exit(1);
+  }
+  if (bigDrop) console.log(`  ALLOW_LARGE_DROP: accepting ${missing} of ${wasInCustody.length} missing (${inmates.length} listed).`);
 
   const currentIds  = new Set(inmates.map(i => i.idnum));
   const previousIds = new Set(Object.keys(roster));
@@ -105,7 +136,11 @@ async function run() {
     console.log(`  NEW: ${inmate.name}`);
     const detail = detailMap[inmate.idnum];
     const charges = detail?.charges || [];
-    const hasDetail = !!detail;
+    // Only "done" once the page actually listed charges. A page with none
+    // (charges not posted yet, or a bad load) used to set hasDetail anyway, so
+    // the person was never re-fetched: 23 bookings ended with no charges at
+    // all, stays of 13 hours to 42 days. Now they stay in the backfill queue.
+    const hasDetail = charges.length > 0;
 
     const entry = {
       idnum:         inmate.idnum,
@@ -135,7 +170,7 @@ async function run() {
     const backfillMap = await scrapeDetailBatch(backfillIds);
     for (const id of backfillIds) {
       const detail = backfillMap[id];
-      if (!detail) continue;
+      if (!detail || detail.charges.length === 0) continue; // retry next run
       const bookingDate = roster[id].bookingDate || earliestArrestDate(detail.charges);
       roster[id] = {
         ...roster[id],

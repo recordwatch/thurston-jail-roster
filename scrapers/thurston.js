@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import axios from 'axios';
 import * as cheerio from 'cheerio';
 
@@ -31,9 +33,13 @@ function joinName(last, first, middle) {
 
 // One unpaginated page with two tables: everyone currently booked (linked to
 // a detail page via idnum) and recent releases (last ~5 days, no idnum).
+// ROSTER_HTML_FILE / DETAIL_HTML_DIR (<idnum>.html) let tests read saved pages
+// instead of the live site.
 export async function scrapeRoster() {
-  const res = await axios.get(ROSTER_URL, { headers: HEADERS, timeout: 20000 });
-  const $ = cheerio.load(res.data);
+  const html = process.env.ROSTER_HTML_FILE
+    ? fs.readFileSync(process.env.ROSTER_HTML_FILE, 'utf-8')
+    : (await axios.get(ROSTER_URL, { headers: HEADERS, timeout: 20000 })).data;
+  const $ = cheerio.load(html);
   return { inmates: parseCurrent($), released: parseReleased($) };
 }
 
@@ -91,8 +97,10 @@ function normalizeBail(bail) {
 // Court and no cause number.
 export async function scrapeDetail(idnum) {
   try {
-    const res = await axios.get(detailUrl(idnum), { headers: HEADERS, timeout: 20000 });
-    const $ = cheerio.load(res.data);
+    const html = process.env.DETAIL_HTML_DIR
+      ? fs.readFileSync(path.join(process.env.DETAIL_HTML_DIR, `${idnum}.html`), 'utf-8')
+      : (await axios.get(detailUrl(idnum), { headers: HEADERS, timeout: 20000 })).data;
+    const $ = cheerio.load(html);
 
     const charges = [];
 
@@ -125,7 +133,7 @@ export async function scrapeDetailBatch(idnums) {
   const results = {};
   for (const idnum of idnums) {
     results[idnum] = await scrapeDetail(idnum);
-    await delay(400);
+    if (!process.env.DETAIL_HTML_DIR) await delay(400);
   }
   return results;
 }

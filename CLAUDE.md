@@ -26,6 +26,12 @@ A public jail roster monitor for Thurston County, WA. Scrapes the Sheriff's Offi
   - a release for someone the monitor never saw in custody (stay shorter than the 30-min interval, or booked during an outage) becomes a `source: 'released-list'` entry: `idnum: null`, `firstSeen`/`bookingDate: null`, `charges: []`, `dockets: [...]`, keyed `REL-<date>-<name>` in roster.json. The frontend labels these "Not seen in custody by this monitor"
   - skipped if that name is still in custody (released on one docket, held on another); a diff release more than 7 days after the county date counts as a different stay
 - Detail fetching is incremental to be polite to a small county server: new bookings get detail fetched in a capped batch (30), and a rolling backfill (40/run) fills in detail for anyone still missing it — mirrors Pierce's approach rather than Kitsap's full-refresh-every-run approach, since Thurston's roster (~280 people) is much larger than Kitsap's
+- **Safety guards (added 2026-12-10, audit):**
+  - **Mass-release check:** a run stops with nothing written when more than 10% **and** more than 5 of last run's in-custody people are missing from the page, counted by `idnum`, so new bookings can't hide a loss. Backtest: 250 run pairs from 2026-11-07 to 12-09, the most who left between two runs was 12 of 268 (4.5%), 0 trips. For a real large drop, run the workflow by hand with `allow_large_drop` (sets `ALLOW_LARGE_DROP=1`).
+  - **Empty page:** 0 people on the roster always fails the run (it used to exit 0, so a layout change would have saved nothing and stayed green).
+  - **Corrupt data file:** if `change_log.json` or `roster.json` won't parse, the run stops instead of starting from empty and overwriting history. A missing file still starts fresh.
+  - **Charges retry:** `hasDetail` is set only when the detail page had at least one charge. An empty or failed page is retried next run. Before this, 23 bookings (stays of 0.5–42 days, 2 in 2026-11) were marked done with no charges and never retried; they can't be recovered, since detail pages disappear after release.
+- **Tests:** `npm test` (`test/thurston.test.js`, 11 cases) runs `scrape.js` against saved pages in a temp folder via `DATA_DIR`, `ROSTER_HTML_FILE` and `DETAIL_HTML_DIR` (those three are test-only; the workflow never sets them). 6 of the 11 fail on the pre-audit code.
 
 ## Key files
 - `scrape.js` — main scraper script, writes all `data/*.json` files
