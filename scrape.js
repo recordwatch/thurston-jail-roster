@@ -76,6 +76,28 @@ function padDate(str) {
   return `${m.padStart(2, '0')}/${d.padStart(2, '0')}/${y}`;
 }
 
+// True only for a date-only "MM/DD/YYYY" that is a real calendar day
+// (13/45/2026 and 02/30/2026 are not).
+function isRealDate(str) {
+  const m = (str || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!m) return false;
+  const d = new Date(Date.UTC(+m[3], +m[1] - 1, +m[2]));
+  return d.getUTCFullYear() === +m[3] && d.getUTCMonth() === +m[1] - 1 && d.getUTCDate() === +m[2];
+}
+
+// Where each release time came from: 'county' = a date from the county's
+// released list (always a parsed MM/DD/YYYY, stored date-only), 'detected' =
+// the moment this monitor noticed the person gone. Releases from before the
+// label existed (2026-12-10) are labeled by shape: only the county's list
+// ever wrote a date-only value, so date-only = 'county', anything else =
+// 'detected'. Only fills a missing label, so it's a no-op once done.
+function labelReleaseSources(roster, log) {
+  for (const e of [...Object.values(roster), ...log]) {
+    if (e.status !== 'released' || e.releaseSource || !e.releasedAt) continue;
+    e.releaseSource = isRealDate(e.releasedAt) ? 'county' : 'detected';
+  }
+}
+
 // A diff-detected release more than this many days after the county's
 // release date is treated as a different stay, not the same release.
 const MAX_DETECT_LAG_DAYS = 7;
@@ -190,12 +212,14 @@ async function run() {
   for (const id of releasedIds) {
     const inmate = roster[id];
     console.log(`  RELEASED: ${inmate.name}`);
-    roster[id].status     = 'released';
-    roster[id].releasedAt = nowPST();
+    roster[id].status        = 'released';
+    roster[id].releasedAt    = nowPST();
+    roster[id].releaseSource = 'detected';
     const logEntry = log.find(e => e.idnum === id);
     if (logEntry) {
-      logEntry.status     = 'released';
-      logEntry.releasedAt = roster[id].releasedAt;
+      logEntry.status        = 'released';
+      logEntry.releasedAt    = roster[id].releasedAt;
+      logEntry.releaseSource = 'detected';
     }
   }
 
@@ -207,6 +231,11 @@ async function run() {
   let corrected = 0;
   let added = 0;
   for (const rel of released) {
+    // Only a real calendar date can become a 'county' release time.
+    if (!isRealDate(padDate(rel.date))) {
+      console.warn(`  WARNING: skipping county release with an impossible date: ${rel.name} ${rel.date}`);
+      continue;
+    }
     const relDay = dayNumber(rel.date);
     const same = Object.values(roster).filter(e => e.name === rel.name);
 
@@ -225,7 +254,8 @@ async function run() {
         const logEntry = log.find(e => e.idnum === match.idnum && e.releasedAt === match.releasedAt);
         console.log(`  RELEASE DATE: ${match.name} ${match.releasedAt} -> ${rel.date}`);
         match.releasedAt = padDate(rel.date);
-        if (logEntry) logEntry.releasedAt = match.releasedAt;
+        match.releaseSource = 'county';
+        if (logEntry) Object.assign(logEntry, { releasedAt: match.releasedAt, releaseSource: 'county' });
         corrected++;
       }
       continue;
@@ -244,11 +274,14 @@ async function run() {
       charges:       [],
       hasDetail:     false,
       source:        'released-list',
+      releaseSource: 'county',
     };
     roster[`REL-${entry.releasedAt}-${rel.name}`] = entry;
     log.unshift(entry);
     added++;
   }
+
+  labelReleaseSources(roster, log);
 
   writeJSON(ROSTER_FILE, roster);
   writeJSON(LOG_FILE, log);

@@ -40,7 +40,30 @@ export async function scrapeRoster() {
     ? fs.readFileSync(process.env.ROSTER_HTML_FILE, 'utf-8')
     : (await axios.get(ROSTER_URL, { headers: HEADERS, timeout: 20000 })).data;
   const $ = cheerio.load(html);
-  return { inmates: parseCurrent($), released: parseReleased($) };
+
+  // Cells are read by position, so check the headers first. A changed
+  // in-custody table stops the run (names would land in the wrong fields and
+  // people could be marked released); a changed releases table only drops the
+  // county's release dates for this run, so detected times are kept.
+  checkHeaders($, '#currentTable', CURRENT_HEADERS, true);
+  const releasedOk = checkHeaders($, '#releasedTable', RELEASED_HEADERS, false);
+  return { inmates: parseCurrent($), released: releasedOk ? parseReleased($) : [] };
+}
+
+// Column headers the parsers below expect, in order (checked 2026-12-10).
+export const CURRENT_HEADERS = ['Last Name', 'First Name', 'Middle Name'];
+export const RELEASED_HEADERS = ['Release Date', 'Last Name', 'First Name', 'Middle Name', 'Docket Number'];
+
+const norm = s => s.replace(/\s+/g, ' ').trim().toLowerCase();
+
+function checkHeaders($, table, expected, fatal) {
+  const got = $(`${table} thead th`).map((_, th) => $(th).text()).get().map(t => t.replace(/\s+/g, ' ').trim());
+  const ok = got.length === expected.length && got.every((h, i) => norm(h) === norm(expected[i]));
+  if (ok) return true;
+  const msg = `${table} headers changed: expected [${expected.join(' | ')}], got [${got.join(' | ')}]`;
+  if (fatal) throw new Error(`${msg}. Nothing written.`);
+  console.warn(`  WARNING: ${msg}. Skipping the county's release dates this run.`);
+  return false;
 }
 
 function parseCurrent($) {
