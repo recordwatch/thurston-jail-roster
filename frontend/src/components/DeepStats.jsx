@@ -47,7 +47,7 @@ export default function DeepStats() {
 
   if (!stats) {
     return (
-      <div className="app">
+      <div>
         <div className="loading">Loading deep analytics...</div>
       </div>
     )
@@ -60,12 +60,15 @@ export default function DeepStats() {
   const maxPct = Math.max(1, ...stats.chargeTypeBreakdown.map(c => c.pct))
 
   return (
-    <div className="app stats-page">
-      <Link to="/" className="back-link">← Main Page</Link>
-      <div className="stats-header">
-        <h2>Deep Analytics</h2>
-        <p className="history-subtitle">Thurston County Jail · {stats.totalReleases} releases in history · Unlisted</p>
-      </div>
+    <div className="stats-page">
+      <section className="lede" aria-label="Deep Analytics">
+        <p className="serif">
+          Deep Analytics
+          <span className="lede-sub">
+            Thurston County Jail · {stats.totalReleases} releases in history · Unlisted
+          </span>
+        </p>
+      </section>
 
       <section className="stats-section">
         <h3>Recidivism</h3>

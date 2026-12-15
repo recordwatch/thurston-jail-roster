@@ -1,9 +1,10 @@
 import { useState } from 'react'
+import { displayName } from '../names'
+import { formatDate, formatDateTime, msBetween } from '../format'
 
 function calcTimeHeld(start, end) {
-  if (!start || !end) return null
-  const ms = new Date(end) - new Date(start)
-  if (ms <= 0) return null
+  const ms = msBetween(start, end)
+  if (!(ms > 0)) return null
   const totalMins = Math.floor(ms / 60000)
   const days  = Math.floor(totalMins / 1440)
   const hours = Math.floor((totalMins % 1440) / 60)
@@ -13,7 +14,10 @@ function calcTimeHeld(start, end) {
   return `${mins}m`
 }
 
+// One person as a ruled row that opens to show details, as on Mason's roster
+// page. Same fields as before; only the layout changed.
 export default function BookingCard({ entry }) {
+  // Details are only built once a row is opened (the Released page is long).
   const [open, setOpen] = useState(false)
 
   const isReleased = entry.status === 'released'
@@ -22,60 +26,71 @@ export default function BookingCard({ entry }) {
   const timeHeld = isReleased ? calcTimeHeld(entry.firstSeen, entry.releasedAt) : null
 
   return (
-    <div className={`card ${isReleased ? 'card-released' : 'card-custody'}`}>
-      <div className="card-header" onClick={() => setOpen(!open)}>
-        <div className="card-left">
-          <div className="card-name">{entry.name}</div>
-          <div className="card-meta">
-            {releaseOnly
-              ? <>Docket #{entry.dockets?.join(', ') || 'not listed'} &nbsp;·&nbsp; Not seen in custody by this monitor</>
-              : <>ID #{entry.idnum || entry.bookingNumber} &nbsp;·&nbsp; Booked: {entry.bookingDate || entry.firstSeen}</>}
-            {timeHeld && <span className="card-time-held"> &nbsp;·&nbsp; Held: {timeHeld}</span>}
-          </div>
-        </div>
-        <div className="card-right">
-          <span className={`badge ${isReleased ? 'badge-released' : 'badge-custody'}`}>
+    <details className="inmate-row" onToggle={e => setOpen(e.currentTarget.open)}>
+      <summary>
+        <span className="inmate-name">{displayName(entry.name)}</span>
+        <span className="inmate-meta">
+          {timeHeld && <span className="inmate-held">Held {timeHeld}</span>}
+          <span className="inmate-time">
+            {releaseOnly ? 'Not seen in custody by this monitor' : `Booked ${formatDateTime(entry.bookingDate || entry.firstSeen)}`}
+          </span>
+          <span className={`tag ${isReleased ? 'tag-released' : 'tag-custody'}`}>
             {isReleased ? 'Released' : 'In Custody'}
           </span>
-          <span className="card-toggle">{open ? '▲' : '▼'}</span>
-        </div>
-      </div>
+        </span>
+        <svg className="chevron" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </summary>
 
-      {open && (
-        <div className="card-body">
-          {isReleased && entry.releasedAt && (
-            <div className="card-release-row">
-              Released: {entry.releasedAt}{timeHeld && <span className="card-time-held-detail"> &nbsp;·&nbsp; Time held: {timeHeld}</span>}
-            </div>
-          )}
-
+      {open && <div className="inmate-details">
+        <div className="detail-row">
           {releaseOnly ? (
-            <div className="card-charges">
-              <div className="charges-title">Charges</div>
-              <div className="charge-row charge-pending">Not published. The monitor never saw this person in custody (a stay shorter than its 30-minute check, or during a source outage), so this release comes from the county's released list, which gives only the name, release date and docket number.</div>
-            </div>
-          ) : entry.charges && entry.charges.length > 0 ? (
-            <div className="card-charges">
-              <div className="charges-title">Charges ({entry.charges.length})</div>
-              {entry.charges.map((c, i) => (
-                <div key={i} className="charge-row">
-                  <div className="charge-violation">{c.charge || 'Charge pending'}</div>
-                  {c.court && (
-                    <div className="charge-court">{c.court}{c.causeNumber && ` — Cause #${c.causeNumber}`}</div>
-                  )}
-                  {c.bail && <div className="charge-bail">Bail: {c.bail}</div>}
-                  {c.arrestDate && <div className="charge-agency">Arrest date: {c.arrestDate}</div>}
-                </div>
-              ))}
-            </div>
+            <>
+              <span className="detail-label">Docket</span>
+              <span className="detail-value">#{entry.dockets?.join(', ') || 'not listed'}</span>
+            </>
           ) : (
-            <div className="card-charges">
-              <div className="charges-title">Charges</div>
-              <div className="charge-row charge-pending">Not yet available — check back shortly.</div>
-            </div>
+            <>
+              <span className="detail-label">ID</span>
+              <span className="detail-value">#{entry.idnum || entry.bookingNumber}</span>
+            </>
           )}
         </div>
-      )}
-    </div>
+        {isReleased && entry.releasedAt && (
+          <div className="detail-row">
+            <span className="detail-label">Released</span>
+            <span className="detail-value">
+              {formatDateTime(entry.releasedAt)}
+              {timeHeld && <span className="inmate-held"> · Time held: {timeHeld}</span>}
+            </span>
+          </div>
+        )}
+
+        {releaseOnly ? (
+          <div className="charges">
+            <h4 className="detail-label">Charges</h4>
+            <div className="charge-row charge-sub">Not published. The monitor never saw this person in custody (a stay shorter than its 30-minute check, or during a source outage), so this release comes from the county's released list, which gives only the name, release date and docket number.</div>
+          </div>
+        ) : entry.charges && entry.charges.length > 0 ? (
+          <div className="charges">
+            <h4 className="detail-label">Charges ({entry.charges.length})</h4>
+            {entry.charges.map((c, i) => (
+              <div key={i} className="charge-row">
+                <div className="charge-violation">{c.charge || 'Charge pending'}</div>
+                {c.court && (
+                  <div className="charge-sub">{c.court}{c.causeNumber && ` — Cause #${c.causeNumber}`}</div>
+                )}
+                {c.bail && <div className="charge-sub">Bail: {c.bail}</div>}
+                {c.arrestDate && <div className="charge-sub">Arrest date: {formatDate(c.arrestDate)}</div>}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="charges">
+            <h4 className="detail-label">Charges</h4>
+            <div className="charge-row charge-sub">Not yet available — check back shortly.</div>
+          </div>
+        )}
+      </div>}
+    </details>
   )
 }

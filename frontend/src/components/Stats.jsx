@@ -35,7 +35,7 @@ export default function Stats() {
 
   if (!stats) {
     return (
-      <div className="app">
+      <div>
         <div className="loading">Loading statistics...</div>
       </div>
     )
@@ -44,14 +44,15 @@ export default function Stats() {
   const maxDow = Math.max(1, ...stats.bookingsByDayOfWeek.map(d => d.count))
 
   return (
-    <div className="app stats-page">
-      <Link to="/" className="back-link">← Main Page</Link>
-      <div className="stats-header">
-        <h2>Statistics Dashboard</h2>
-        <p className="history-subtitle">
-          Data from the Thurston County Jail Roster{stats.earliestBooking ? ` since ${formatShortDate(stats.earliestBooking)}` : ''}
+    <div className="stats-page">
+      <section className="lede" aria-label="Statistics Dashboard">
+        <p className="serif">
+          Statistics Dashboard
+          <span className="lede-sub">
+            Data from the Thurston County Jail Roster{stats.earliestBooking ? ` since ${formatShortDate(stats.earliestBooking)}` : ''}
+          </span>
         </p>
-      </div>
+      </section>
 
       <div className="stats-grid">
         <div className="stat-card">
