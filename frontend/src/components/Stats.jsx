@@ -88,6 +88,7 @@ export default function Stats() {
 
       <section className="stats-section">
         <h3>Bookings by Day of Week</h3>
+        <div className="stats-note">By the day this monitor first saw each booking. People already held when tracking began are left out, since their booking day isn't published.</div>
         <div className="bar-list">
           {stats.bookingsByDayOfWeek.map(d => (
             <div className="bar-row" key={d.day}>
@@ -103,6 +104,10 @@ export default function Stats() {
 
       <section className="stats-section">
         <h3>Time Served Statistics</h3>
+        <div className="stats-note">
+          Counted from when this monitor first saw each person (it checks every 30 minutes) to release, only for bookings it saw happen.
+          {stats.launchReleases > 0 && ` The ${stats.launchReleases} releases of people already held when tracking began${stats.earliestBooking ? ` on ${formatShortDate(stats.earliestBooking)}` : ''} are left out: their real booking time isn't published, and the arrest dates on their charges are often old.`}
+        </div>
         <div className="stats-grid">
           <div className="stat-card">
             <div className="stat-card-num">{formatDuration(stats.timeServed.meanMs)}</div>

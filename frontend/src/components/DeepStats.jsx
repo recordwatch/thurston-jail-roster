@@ -209,7 +209,7 @@ export default function DeepStats() {
 
       <section className="stats-section">
         <h3>Time Served by Charge Type</h3>
-        <p className="stats-note">Click a column to sort — e.g. by Mean to see the longest average holds.</p>
+        <p className="stats-note">Click a column to sort — e.g. by Mean to see the longest average holds. Counted from when this monitor first saw each person, only for bookings it saw happen; people already held when tracking began are left out.</p>
         <div className="table-wrap">
           <table className="stats-table sortable">
             <thead>
