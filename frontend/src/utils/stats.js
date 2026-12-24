@@ -33,11 +33,39 @@ export function parseBail(bailStr) {
   return Number.isFinite(n) && n > 0 ? n : null
 }
 
-export function getBookedAt(entry) {
-  const raw = entry.bookingDate || entry.firstSeen
+// Thurston publishes no booking time. bookingDate is the earliest charge's
+// arrest date, which for people already in jail when tracking began is often
+// an old charge (months or years back). So stays are counted from when this
+// monitor first saw someone on the roster, and only for bookings it saw
+// happen: the launch group (first seen in the first run) has no known
+// booking time and is left out of stay, day-of-week and booking-time stats.
+const LAUNCH_WINDOW_MS = 60 * 60 * 1000
+
+function parseTime(raw) {
   if (!raw) return null
   const d = new Date(raw)
   return isNaN(d) ? null : d
+}
+
+// When tracking began (the first run) and the cutoff for the launch group.
+export function trackingInfo(entries) {
+  const seen = entries.map(e => parseTime(e.firstSeen)).filter(Boolean)
+  if (!seen.length) return { trackingStart: null, launchCutoff: null }
+  const trackingStart = seen.reduce((min, d) => (d < min ? d : min), seen[0])
+  return { trackingStart, launchCutoff: trackingStart.getTime() + LAUNCH_WINDOW_MS }
+}
+
+export function isLaunchGroup(entry, launchCutoff) {
+  const f = parseTime(entry.firstSeen)
+  return !!(f && launchCutoff != null && f.getTime() < launchCutoff)
+}
+
+// The booking time used for stats: first sighting, for bookings seen happen.
+export function getBookedAt(entry, launchCutoff) {
+  const f = parseTime(entry.firstSeen)
+  if (!f) return null
+  if (launchCutoff != null && f.getTime() < launchCutoff) return null
+  return f
 }
 
 export function getReleasedAt(entry) {
@@ -92,17 +120,17 @@ export function computeStats(entries) {
   const repeatPeople = [...byName.values()].filter(list => list.length > 1).length
   const recidivismRate = distinctPeople > 0 ? (repeatPeople / distinctPeople) * 100 : 0
 
-  const withStart = entries.map(e => ({ start: getBookedAt(e), end: getReleasedAt(e) })).filter(e => e.start)
+  const { trackingStart, launchCutoff } = trackingInfo(entries)
+  // Daily population: the launch group counts as present from the first run.
+  const withStart = entries
+    .map(e => ({ start: getBookedAt(e, launchCutoff) || (isLaunchGroup(e, launchCutoff) ? trackingStart : null), end: getReleasedAt(e) }))
+    .filter(e => e.start)
   const now = new Date()
   let avgDailyPopulation = inCustody.length
-  let earliestBooking = null
-    if (withStart.length) {
-    earliestBooking = withStart.reduce((min, e) => (e.start < min ? e.start : min), withStart[0].start)
-
+  const earliestBooking = trackingStart
+  const launchReleases = released.filter(e => isLaunchGroup(e, launchCutoff)).length
+  if (withStart.length && trackingStart) {
     // Only average over days the scraper was actually watching
-    const seen = entries.filter(e => e.firstSeen).map(e => new Date(e.firstSeen)).filter(d => !isNaN(d))
-    const trackingStart = seen.reduce((min, d) => (d < min ? d : min), seen[0])
-
     const dayCount = Math.max(1, Math.floor((now - trackingStart) / DAY_MS) + 1)
     let total = 0
     for (let i = 0; i < dayCount; i++) {
@@ -118,7 +146,7 @@ export function computeStats(entries) {
 
   const bookingsByDayOfWeek = DOW.map(day => ({ day, count: 0 }))
   for (const e of entries) {
-    const d = getBookedAt(e)
+    const d = getBookedAt(e, launchCutoff)
     if (d) bookingsByDayOfWeek[d.getDay()].count++
   }
 
@@ -136,7 +164,7 @@ export function computeStats(entries) {
 
   const servedMs = released
     .map(e => {
-      const start = getBookedAt(e)
+      const start = getBookedAt(e, launchCutoff)
       const end = getReleasedAt(e)
       return start && end ? end - start : null
     })
@@ -144,7 +172,7 @@ export function computeStats(entries) {
 
   let longestCurrent = null
   for (const e of inCustody) {
-    const start = getBookedAt(e)
+    const start = getBookedAt(e, launchCutoff)
     if (!start) continue
     const ms = now - start
     if (!longestCurrent || ms > longestCurrent.ms) longestCurrent = { ms, name: e.name }
@@ -160,6 +188,7 @@ export function computeStats(entries) {
     repeatPeople,
     distinctPeople,
     earliestBooking,
+    launchReleases,
     bookingsByDayOfWeek,
     mostCommonCharges,
     timeServed: {
@@ -178,9 +207,10 @@ export function computeDeepStats(entries) {
   const repeatPeople = [...byName.values()].filter(l => l.length > 1)
   const recidivismRate = distinctPeople ? (repeatPeople.length / distinctPeople) * 100 : 0
 
+  const { launchCutoff } = trackingInfo(entries)
   const gapsDays = []
   for (const bookings of repeatPeople) {
-    const dates = bookings.map(getBookedAt).filter(Boolean).sort((a, b) => a - b)
+    const dates = bookings.map(b => getBookedAt(b, launchCutoff)).filter(Boolean).sort((a, b) => a - b)
     for (let i = 1; i < dates.length; i++) {
       gapsDays.push((dates[i] - dates[i - 1]) / DAY_MS)
     }
@@ -230,7 +260,7 @@ export function computeDeepStats(entries) {
     const charges = e.charges || []
     const amts = charges.map(c => parseBail(c.bail)).filter(Boolean)
     const total = amts.reduce((a, b) => a + b, 0)
-    const d = getBookedAt(e)
+    const d = getBookedAt(e, launchCutoff)
     if (d && total > 0) {
       if (d >= todayStart) bailToday += total
       if (d >= weekAgo) bailWeek += total
@@ -272,7 +302,7 @@ export function computeDeepStats(entries) {
 
   const servedByCategory = {}
   for (const e of released) {
-    const start = getBookedAt(e)
+    const start = getBookedAt(e, launchCutoff)
     const end = getReleasedAt(e)
     if (!start || !end || end <= start) continue
     const ms = end - start
