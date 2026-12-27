@@ -16,15 +16,13 @@
 ## Pending verification
 Built and merged but not yet seen in production. Remove an item once it's
 confirmed, noting the date and evidence.
-1. **Release labels** (added 2026-12-10): after the first run on the new code,
-   every released record in both files should have `releaseSource`. In a dry
-   run on 12-10 data: change_log 963 `detected` (all with a time) + 173
-   `county` (all date-only); roster.json 865 + 169. Confirm those counts (plus
-   that run's new releases) in the committed data.
-2. **Safety guards** (added 2026-12-10): none has tripped in production yet.
+1. **Safety guards** (added 2026-12-10): none has tripped in production yet.
    The first time one does (a "missing — skipping", "Got 0 inmates", "headers
    changed" or "Could not parse" line), check the run wrote nothing and went
    red only after 24 hours without a success.
+
+**Verified:**
+- 2026-12-27: Release labels (added 2026-12-10). On `main` (data commit 5a6bdd65, 09:13 UTC) change_log.json has 1,318 released: 1,115 `detected` (all with a time) + 203 `county` (all date-only, all real calendar days, 11/03 to 12/24). roster.json has 1,182 released: 987 `detected` + 195 `county`. 0 released records with no label, 0 in-custody records with a label. Every released roster record matches a change_log entry on label and time (1,070 checked; 123 idnums have more than one log entry, so compare against all of them). Counts are above the 12-10 dry run (963 + 173 and 865 + 169).
 
 ## Audit status
 Audited 2026-12-09/10 (source map, guards, data quality). The live in-custody
