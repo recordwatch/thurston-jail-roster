@@ -2,7 +2,7 @@
 
 ## Standing rules (every session, before any work)
 1. Always paste the full, real diff (`git diff` output). Never a summary.
-2. Never commit until the user replies "commit".
+2. Commit and push on your own when there is a justified reason (changed 2026-12-27 by the user: do not wait for a "commit" reply). Paste the full diff and a brief summary in the reply. Still stop and ask first for anything destructive or outside your own working branch: force-push, deleting or rewriting stored data, merging, credentials.
 3. A release labeled `county` must have a release date that actually parses
    as a real calendar day. Otherwise it's `detected` (our scrape time).
 4. Test edge cases and list the actual cases run: blank, unparseable, small
