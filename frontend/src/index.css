@@ -1,21 +1,3 @@
-/* Cardo italic for names, self-hosted (SIL Open Font License, public/fonts/Cardo-OFL.txt). */
-@font-face {
-  font-family: 'Cardo';
-  src: url('/fonts/Cardo-Italic-latin.woff2') format('woff2');
-  font-style: italic;
-  font-weight: 400;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: 'Cardo';
-  src: url('/fonts/Cardo-Italic-latin-ext.woff2') format('woff2');
-  font-style: italic;
-  font-weight: 400;
-  font-display: swap;
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-
 /* Page width and side padding, as Mason's roster page (.wrapper). */
 .app {
   max-width: 900px;
@@ -34,9 +16,8 @@ details.inmate-row > summary::-webkit-details-marker { display: none; }
 details.inmate-row > summary:hover, details.inmate-row[open] > summary { background: var(--row-hover); }
 details.inmate-row > summary:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
 
-/* Names: Cardo italic, bolded by the browser (Cardo has no bold italic),
-   in a 2px box so each name stands apart. */
-.inmate-name { display: inline-block; font-family: 'Cardo', 'Times New Roman', Times, serif; font-style: italic; font-weight: 700; font-size: 22px; line-height: 1.25; color: var(--ink); border: 2px solid var(--name-box); border-radius: 4px; padding: 2px 12px 4px; }
+/* Names: Lato bold in a 2px box so each name stands apart. */
+.inmate-name { display: inline-block; font-family: 'WJ Body', Lato, Arial, sans-serif; font-weight: 700; font-size: 22px; line-height: 1.25; color: var(--ink); border: 2px solid var(--name-box); border-radius: 4px; padding: 2px 12px 4px; }
 .inmate-meta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-left: auto; }
 .inmate-held { font-size: 14px; color: var(--gold); white-space: nowrap; }
 .inmate-time { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -70,7 +51,7 @@ details.inmate-row[open] .chevron { transform: rotate(180deg); }
 }
 
 /* History log, as Mason's roster page: day headings, Booked / Released
-   labels, ruled rows. Names use the same Cardo box as the booking rows. */
+   labels, ruled rows. Names use the same boxed Lato as the booking rows. */
 .section-label { margin: 18px 0 2px; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
 .section-label.released { color: var(--gold); }
 .history-list { list-style: none; }
@@ -95,7 +76,7 @@ details.inmate-row[open] .chevron { transform: rotate(180deg); }
 .stats-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; }
 @media (max-width: 700px) { .stats-grid-2 { grid-template-columns: 1fr; } }
 
-.stats-section-title { font-family: 'Times New Roman', Times, serif; font-size: 28px; font-weight: 700; line-height: 1.2; color: var(--ink); padding-bottom: 6px; margin-bottom: 14px; border-bottom: 2px solid var(--ink); }
+.stats-section-title { font-size: 28px; font-weight: 700; line-height: 1.2; color: var(--ink); padding-bottom: 6px; margin-bottom: 14px; border-bottom: 2px solid var(--ink); }
 .stats-section-subtitle { font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin: 14px 0 6px; }
 .stats-card-note { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
 .stats-nodata { font-size: 14px; color: var(--muted); padding: 12px 0; }
@@ -140,19 +121,19 @@ details.inmate-row[open] .chevron { transform: rotate(180deg); }
 .deep-nav-link:hover { color: var(--gold); }
 
 .deep-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
-.deep-tabs button { min-height: 36px; padding: 0 14px; background: none; border: 1px solid var(--rule-strong); border-radius: 18px; font: 700 12px Arial, Helvetica, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); cursor: pointer; }
+.deep-tabs button { min-height: 36px; padding: 0 14px; background: none; border: 1px solid var(--rule-strong); border-radius: 18px; font: 700 12px 'WJ Body', Lato, Arial, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); cursor: pointer; }
 .deep-tabs button:hover { border-color: var(--ink); color: var(--ink); }
 .deep-tabs button.active { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .deep-tabs button:focus-visible, .deep-show-more:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
-.deep-show-more { display: block; margin: 12px auto 0; min-height: 36px; padding: 0 16px; background: none; border: 1px solid var(--rule-strong); border-radius: 18px; font: 700 12px Arial, Helvetica, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); cursor: pointer; }
+.deep-show-more { display: block; margin: 12px auto 0; min-height: 36px; padding: 0 16px; background: none; border: 1px solid var(--rule-strong); border-radius: 18px; font: 700 12px 'WJ Body', Lato, Arial, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); cursor: pointer; }
 .deep-show-more:hover { border-color: var(--ink); color: var(--ink); }
 
 /* Agency and age-group cards: ledger-style boxes. */
 .agency-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
 .agency-card, .age-group-card { background: var(--ledger-bg); border: 1px solid var(--ledger-edge); border-radius: 10px; padding: 12px 14px; }
 .agency-card-known { border-left: 3px solid var(--gold); }
-.agency-name { font-family: 'Times New Roman', Times, serif; font-size: 18px; font-weight: 700; color: var(--ink); margin-bottom: 2px; }
+.agency-name { font-size: 18px; font-weight: 700; color: var(--ink); margin-bottom: 2px; }
 .agency-count { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); margin-bottom: 2px; }
 .agency-top { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
 .agency-charges { list-style: none; }
@@ -160,7 +141,7 @@ details.inmate-row[open] .chevron { transform: rotate(180deg); }
 .agency-charges li:last-child { border-bottom: none; }
 
 .age-group-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
-.age-group-label { font-family: 'Times New Roman', Times, serif; font-size: 18px; font-weight: 700; color: var(--ink); margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px solid var(--rule-strong); }
+.age-group-label { font-size: 18px; font-weight: 700; color: var(--ink); margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px solid var(--rule-strong); }
 .age-group-list { padding-left: 18px; }
 .age-group-list li { display: flex; justify-content: space-between; font-size: 13px; color: var(--text); padding: 3px 0; }
 .age-group-list li span:last-child { color: var(--muted); margin-left: 8px; flex-shrink: 0; }
@@ -208,11 +189,11 @@ details.inmate-row[open] .chevron { transform: rotate(180deg); }
 /* Thurston's stats pages (Stats, Deep Analytics): number cards, bar lists
    and tables in the hub colors. Same markup and numbers as before. */
 .stats-section { margin-top: 40px; }
-.stats-section h3 { font-family: 'Times New Roman', Times, serif; font-size: 28px; font-weight: 700; line-height: 1.2; color: var(--ink); padding-bottom: 6px; margin-bottom: 14px; border-bottom: 2px solid var(--ink); }
+.stats-section h3 { font-size: 28px; font-weight: 700; line-height: 1.2; color: var(--ink); padding-bottom: 6px; margin-bottom: 14px; border-bottom: 2px solid var(--ink); }
 .stats-note { font-size: 13px; color: var(--muted); margin: 8px 0 12px; }
 .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 16px; }
 .stat-card { padding: 14px 16px; background: var(--ledger-bg); border: 1px solid var(--ledger-edge); border-radius: 8px; }
-.stat-card-num { font-family: 'Times New Roman', Times, serif; font-size: 30px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.stat-card-num { font-size: 30px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
 .stat-card-label { margin-top: 4px; font-size: 13px; color: var(--muted); }
 .bar-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .bar-row { display: grid; grid-template-columns: minmax(120px, 34%) 1fr 4em; align-items: center; gap: 12px; font-size: 14px; }
