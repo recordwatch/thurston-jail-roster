@@ -87,8 +87,9 @@ A public jail roster monitor for Thurston County, WA. Scrapes the Sheriff's Offi
 - `firstSeen` format: "MM/DD/YYYY, HH:MM:SS" (PST)
 
 ## Color scheme
-- Amber/bronze theme (distinct from Kitsap's blue and Pierce's green)
-- Background: #16130F, primary accent: #A85C2E, highlight: #D9A860
+- Gray look since 2026-12-29, shared with wajaildata.org: palette in `frontend/src/theme.css` (from `mason-jail-roster` `GRAY_COLORS`), Barlow Condensed headings, Lato body, Cardo italic names in a lighter card, charcoal top bar
+- Light only: dark mode and its toggle were removed 2026-12-29 (user's call); page is cream `#F2EFE6`
+- Red, yellow and green are only for data, never decoration; no blue
 
 ## Related projects
 - **Kitsap Jail Roster** — https://recordwatch.github.io/ksco-scraper/

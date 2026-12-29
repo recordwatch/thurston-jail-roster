@@ -36,7 +36,7 @@ details.inmate-row > summary:focus-visible { outline: 2px solid var(--gold); out
 
 /* Names: Cardo italic, bolded by the browser (Cardo has no bold italic),
    in a 2px box so each name stands apart. */
-.inmate-name { display: inline-block; font-family: 'Cardo', 'Times New Roman', Times, serif; font-style: italic; font-weight: 700; font-size: 22px; line-height: 1.25; color: var(--ink); border: 2px solid var(--name-box); border-radius: 4px; padding: 2px 12px 4px; }
+.inmate-name { display: inline-block; font-family: 'Cardo', 'Times New Roman', Times, serif; font-style: italic; font-weight: 700; font-size: 22px; line-height: 1.25; color: var(--ink); background: var(--name-fill); border: 2px solid var(--name-box); border-radius: 4px; padding: 2px 12px 4px; }
 .inmate-meta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-left: auto; }
 .inmate-held { font-size: 14px; color: var(--gold); white-space: nowrap; }
 .inmate-time { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -86,8 +86,8 @@ details.inmate-row[open] .chevron { transform: rotate(180deg); }
 
 /* ── Stats + Deep Stats, in the front-page look (Mason's stats page) ──────────
    Sections get a serif heading over a 2px rule; summary numbers sit in the
-   ledger card; charts take their neutrals from the theme so light and dark
-   both read. The numbers and charts themselves are unchanged. */
+   ledger card; charts take their neutrals from the theme so the page reads well.
+   The numbers and charts themselves are unchanged. */
 .stats-page { padding-bottom: 48px; }
 .stats-page .lede .back-link { margin: 0; }
 

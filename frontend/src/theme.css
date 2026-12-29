@@ -1,8 +1,8 @@
 /* wajaildata.org gray look (Dec 2026), copied from mason-jail-roster
-   (theme.js GRAY_COLORS / GRAY_DARK_COLORS and page-chrome.js GRAY_CSS).
+   (theme.js GRAY_COLORS and page-chrome.js GRAY_CSS).
    If a color or spacing changes there, change it here too.
-   Light by default; dark when the device prefers it, unless the visitor
-   picked a theme with the toggle (stored as data-theme on <html>). */
+   Light only: dark mode was removed 2026-12-29 (user's call). The page is
+   a cream paper, not the shared GRAY_COLORS gray. */
 
 @font-face { font-family: 'WJ Head'; src: url('/fonts/barlowcond.woff2') format('woff2'); font-weight: 600; font-display: swap; }
 @font-face { font-family: 'WJ Body'; src: url('/fonts/lato400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
@@ -11,30 +11,13 @@
 /* Barlow Condensed (headings) and Lato (everything else), self-hosted, SIL Open Font License. */
 
 :root {
-  --paper: #F3F4F6; --ink: #3A3B40; --text: #2B2E33; --muted: #5C636D;
-  --rule: #DCDFE4; --rule-strong: #C3C9D1; --row-hover: #E9EBEE;
-  --gold: #B3302A; --gold-light: #DFAE45; --live: #3F8A50; --warn: #AD2A2E; --bar: #46474C;
-  --ledger-bg: #FFFFFF; --ledger-edge: #DCDFE4; --ledger-top: transparent; --ledger-last: transparent;
-  --name-box: #C3C9D1; /* the 2px box around each name */
+  --paper: #F2EFE6; --ink: #3A3B40; --text: #2B2E33; --muted: #5C636D;
+  --rule: #DDD8CA; --rule-strong: #C2BCAA; --row-hover: #E9E5D9;
+  --gold: #B3302A; --gold-light: #DFAE45; --live: #26703A; --warn: #AD2A2E; --bar: #46474C;
+  --ledger-bg: #FFFFFF; --ledger-edge: #DDD8CA; --ledger-top: transparent; --ledger-last: transparent;
+  --name-box: #AFA894; /* the 2px box around each name */
+  --name-fill: #FBF9F4; /* slightly lighter than the page */
   color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --paper: #2E2F33; --ink: #F4F5F7; --text: #DADDE1; --muted: #B4B8BF;
-    --rule: #44464B; --rule-strong: #55575D; --row-hover: #3A3B40;
-    --gold: #F2857C; --gold-light: #F0C25B; --live: #86C995; --warn: #FF8F8A; --bar: #D0D3D8;
-    --ledger-bg: #3C3D42; --ledger-edge: #55575D; --ledger-top: transparent; --ledger-last: transparent;
-    --name-box: #55575D;
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --paper: #2E2F33; --ink: #F4F5F7; --text: #DADDE1; --muted: #B4B8BF;
-  --rule: #44464B; --rule-strong: #55575D; --row-hover: #3A3B40;
-  --gold: #F2857C; --gold-light: #F0C25B; --live: #86C995; --warn: #FF8F8A; --bar: #D0D3D8;
-  --ledger-bg: #3C3D42; --ledger-edge: #55575D; --ledger-top: transparent; --ledger-last: transparent;
-  --name-box: #55575D;
-  color-scheme: dark;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -55,9 +38,6 @@ a:hover { color: var(--gold); }
 .masthead nav a { padding: 10px; font-size: 14px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; }
 .masthead nav a[aria-current="page"] { color: var(--gold); }
 
-.theme-toggle { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; background: none; border: 1px solid var(--rule-strong); border-radius: 50%; color: var(--ink); cursor: pointer; margin-left: 6px; }
-.theme-toggle:hover { border-color: var(--ink); }
-.theme-toggle:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 /* Lede: the sentence and search box under the masthead (Mason roster page). */
 .lede { padding: 32px 0 8px; display: flex; flex-direction: column; gap: 18px; }
@@ -81,15 +61,12 @@ h1, h2, h3, .masthead .title, .date-label, .stats-section-title, .stats-section 
 
 /* Charcoal top bar (dateline + masthead), full width. */
 .gray-bar { background: #3A3B40; color: #FFFFFF; box-shadow: 0 0 0 100vmax #3A3B40; clip-path: inset(0 -100vmax); padding-bottom: 16px; }
-:root[data-theme="dark"] .gray-bar { background: #232427; box-shadow: 0 0 0 100vmax #232427; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .gray-bar { background: #232427; box-shadow: 0 0 0 100vmax #232427; } }
 .gray-bar .dateline, .gray-bar .dateline a { color: #D0D3D8; }
 .gray-bar .masthead { border-top-color: #8A8F97; border-bottom: 0; }
 .gray-bar .masthead .title { color: #FFFFFF; font-size: 64px; line-height: 0.95; }
 /* Menu links: each in its own box; the current page is yellow. */
+.gray-bar .masthead nav { margin-left: 0; }
 .gray-bar .masthead nav a { color: #FFFFFF; border: 1.5px solid #C3C9D1; border-radius: 4px; }
 .gray-bar .masthead nav a:hover { border-color: #FFFFFF; background: #46474C; color: #FFFFFF; }
 .gray-bar .masthead nav a[aria-current="page"] { color: #F0C25B; border-color: #F0C25B; }
-.gray-bar .theme-toggle { color: #FFFFFF; border-color: #C3C9D1; }
-.gray-bar .theme-toggle:hover { border-color: #FFFFFF; }
 @media (max-width: 600px) { .gray-bar .masthead .title { font-size: 46px; } }
