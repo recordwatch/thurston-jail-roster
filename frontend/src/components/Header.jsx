@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 
-// Dateline + masthead + light/dark toggle, matching the wajaildata.org hub and
-// the Mason roster (mason-jail-roster page-chrome.js renderMasthead).
+// Dateline + masthead + light/dark toggle, matching the wajaildata.org gray look
+// (mason-jail-roster page-chrome.js renderMasthead + GRAY_CSS).
 
 const NAV = [
   { to: '/', label: 'In Custody', end: true },
@@ -53,6 +53,7 @@ function ThemeToggle() {
 export default function Header() {
   return (
     <header>
+      <div className="gray-bar">
       <div className="dateline">
         <span><a href="https://wajaildata.org">Washington Jail Data</a></span>
         <span>{todayLinePST()}</span>
@@ -65,6 +66,7 @@ export default function Header() {
           ))}
           <ThemeToggle />
         </nav>
+      </div>
       </div>
     </header>
   )
